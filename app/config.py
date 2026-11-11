@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     # 127.0.0.1, not localhost: Ollama listens on IPv4 only and Windows tries ::1 first
     ollama_url: str = Field("http://127.0.0.1:11434", min_length=1)
     ollama_model: str = Field("llama3.2:3b", min_length=1, max_length=100)
+    ollama_embed_model: str = Field("nomic-embed-text", min_length=1, max_length=100)
 
     @field_validator("ollama_url")
     @classmethod
