@@ -3,7 +3,7 @@ import pytest
 from app.rules import guess_category
 
 
-# parametrize ejecuta la misma prueba una vez por cada par (mensaje, esperado)
+# parametrize runs the same test once per (message, expected) pair
 @pytest.mark.parametrize(
     ("message", "expected"),
     [

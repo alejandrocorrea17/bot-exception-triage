@@ -11,7 +11,7 @@ app = FastAPI(title="Bot Exception Triage")
 
 @app.get("/health")
 def health():
-    # Conexión propia, no la dependencia: si la base cae queremos 503 controlado, no un 500
+    # Own connection, not the dependency: if the database is down we want a controlled 503, not a 500
     try:
         with get_connection() as conn:
             conn.execute("SELECT 1")
@@ -30,7 +30,7 @@ def read_exception(exception_id: int, conn: psycopg.Connection = Depends(get_db)
     try:
         return repository.get_exception(conn, exception_id)
     except repository.ExceptionNotFoundError as exc:
-        # La API traduce el error de dominio a un código HTTP
+        # The API translates the domain error into an HTTP status code
         raise HTTPException(status_code=404, detail=str(exc)) from exc
         
         

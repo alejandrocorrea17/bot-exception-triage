@@ -1,10 +1,10 @@
 import re
 from typing import Literal
 
-# Literal: el tipo solo admite estos valores exactos; el editor y las herramientas lo verifican
+# Literal: the type only accepts these exact values; editors and type checkers enforce it
 Category = Literal["selector", "timeout", "credentials", "business_data", "system_down", "unknown"]
 
-# Lista de (categoría, palabras clave). El orden importa: gana la primera que coincida
+# List of (category, keywords). Order matters: the first match wins
 _RULES: list[tuple[Category, tuple[str, ...]]] = [
     ("credentials", ("password", "credential", "credentials", "login failed", "unauthorized", "401", "account locked")),
     ("system_down", ("503", "service unavailable", "connection refused", "host unreachable", "no route to host")),
@@ -15,10 +15,10 @@ _RULES: list[tuple[Category, tuple[str, ...]]] = [
 
 
 def guess_category(message: str) -> Category:
-    """Clasifica una excepción por palabras clave. Es la línea base contra la que se medirá el LLM."""
-    text = message.lower()  # comparación sin importar mayúsculas
+    """Classify an exception by keywords. This is the baseline the LLM is measured against."""
+    text = message.lower()  # case-insensitive comparison
     for category, keywords in _RULES:
-       # \b exige palabra completa: 401 coincide en "error 401" pero no en "BOT_401"
+       # \b requires a whole word: 401 matches "error 401" but not "BOT_401"
         if any(re.search(r"\b" + re.escape(keyword) + r"\b", text) for keyword in keywords):
             return category
     return "unknown"
