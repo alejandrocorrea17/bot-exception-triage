@@ -2,11 +2,19 @@ import re
 from typing import Literal
 
 # Literal: the type only accepts these exact values; editors and type checkers enforce it
-Category = Literal["selector", "timeout", "credentials", "business_data", "system_down", "unknown"]
+Category = Literal[
+    "selector", "timeout", "credentials", "business_data", "system_down", "robot_infrastructure", "unknown"
+]
 
 # List of (category, keywords). Order matters: the first match wins
 _RULES: list[tuple[Category, tuple[str, ...]]] = [
     ("credentials", ("password", "credential", "credentials", "login failed", "unauthorized", "401", "account locked")),
+    # Problems on the robot's own machine or its link to Orchestrator, not in the target application
+    ("robot_infrastructure", (
+        "executor", "logon session", "interactive session", "rdp", "heartbeat",
+        "disconnected from orchestrator", "robot license", "disk space", "not enough space",
+        "out of memory", "outofmemoryexception",
+    )),
     ("system_down", ("503", "service unavailable", "connection refused", "host unreachable", "no route to host")),
     ("timeout", ("timeout", "timed out", "took too long")),
     ("selector", ("selector", "ui element", "element not found")),
