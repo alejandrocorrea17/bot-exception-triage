@@ -12,7 +12,7 @@ class ExceptionNotFoundError(Exception):
 
 
 def insert_exception(conn: psycopg.Connection, data: ExceptionIn) -> dict:
-    # Parameterized query: psycopg sends values separately, never concatenated into the SQL
+    # %(name)s = parameter: psycopg sends values separately, they are never concatenated into the SQL
     row = conn.execute(
         """
         INSERT INTO bot_exceptions
@@ -40,8 +40,7 @@ def get_exception(conn: psycopg.Connection, exception_id: int) -> dict:
         # The repository knows nothing about HTTP: it only reports what happened
         raise ExceptionNotFoundError(exception_id)
     return row
-
-
+    
 def list_exceptions(conn: psycopg.Connection, robot_name: str | None, limit: int) -> list[dict]:
     sql = """
         SELECT id, robot_name, process_name, exception_type, message, severity, occurred_at, received_at
@@ -51,6 +50,7 @@ def list_exceptions(conn: psycopg.Connection, robot_name: str | None, limit: int
     if robot_name is not None:
         sql += " WHERE robot_name = %s "
         params.append(robot_name)
+        pass
     sql += " ORDER BY received_at DESC LIMIT %s "
     params.append(limit)
     return conn.execute(sql, params).fetchall()

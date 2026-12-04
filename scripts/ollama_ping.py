@@ -7,18 +7,20 @@ from app.config import settings
 
 
 def ask_ollama(prompt: str, timeout_seconds: float = 60.0) -> str:
+    # stream False: Ollama returns the full answer in a single JSON object
     response = httpx.post(
         f"{settings.ollama_url}/api/generate",
         json={"model": settings.ollama_model, "prompt": prompt, "stream": False},
         timeout=timeout_seconds,
     )
+    # Turn 4xx and 5xx responses into an exception instead of continuing with invalid data
     response.raise_for_status()
     return response.json()["response"]
 
 
 def main() -> int:
     prompt = "Classify this RPA error in one word: Selector not found on login page"
-    start = time.perf_counter()
+    start = time.perf_counter()  # high-resolution clock for measuring durations
     try:
         answer = ask_ollama(prompt)
     except httpx.ConnectError:
@@ -33,9 +35,10 @@ def main() -> int:
     elapsed = time.perf_counter() - start
     print(f"Model: {settings.ollama_model}")
     print(f"Answer: {answer.strip()}")
-    print(f"Time: {elapsed:.2f} s")
+    print(f"Elapsed: {elapsed:.2f} s")
     return 0
 
 
 if __name__ == "__main__":
+    # The exit code tells the caller whether the script succeeded (0) or failed (1)
     sys.exit(main())
