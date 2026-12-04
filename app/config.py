@@ -3,7 +3,7 @@ from pydantic import Field
 
 
 class Settings(BaseSettings):
-    # Lee variables del .env; ignora las que no estén declaradas aquí (POSTGRES_USER, etc.)
+    # Reads .env; ignores variables not declared here (POSTGRES_USER, etc.)
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str = Field(min_length=1, max_length=100)
