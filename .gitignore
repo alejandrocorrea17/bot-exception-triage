@@ -14,3 +14,6 @@ __pycache__/
 .pytest_cache/
 # Editor settings
 .vscode/
+
+# Cached LLM predictions of scripts/eval_triage.py
+eval_runs/
