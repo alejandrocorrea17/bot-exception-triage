@@ -13,5 +13,6 @@ services:
       - ./db/init.sql:/docker-entrypoint-initdb.d/00_init.sql
       - ./migrations/001_create_bot_exceptions.sql:/docker-entrypoint-initdb.d/01_create_bot_exceptions.sql
       - ./migrations/002_create_documents.sql:/docker-entrypoint-initdb.d/02_create_documents.sql
+      - ./migrations/003_create_triage_decisions.sql:/docker-entrypoint-initdb.d/03_create_triage_decisions.sql
 volumes:
   pgdata:
