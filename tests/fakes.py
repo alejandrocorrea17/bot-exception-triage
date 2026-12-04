@@ -16,7 +16,7 @@ class FakeLLMClient:
         self.calls: list[dict[str, Any]] = []
 
     def chat(self, messages, *, schema=None, tools=None) -> ChatReply:
-        self.calls.append({"messages": messages, "schema": schema, "tools": tools})
+        self.calls.append({"messages": list(messages), "schema": schema, "tools": tools})
         if not self._replies:
             raise AssertionError("FakeLLMClient ran out of scripted replies")
         reply = self._replies.pop(0)

@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -16,6 +18,10 @@ class Settings(BaseSettings):
     # Below this confidence the decision goes to a human in Action Center
     triage_confidence_threshold: float = Field(0.7, ge=0, le=1)
     triage_prompt_version: str = Field("v2", min_length=1, max_length=20)
+    # pipeline: one retrieval and one LLM call. agent: hand-written tool-calling loop. See D15
+    triage_strategy: Literal["pipeline", "agent", "langgraph"] = "pipeline"
+    agent_max_steps: int = Field(3, ge=1, le=10)
+    agent_max_seconds: float = Field(120.0, gt=0, le=600)
 
     @field_validator("ollama_url")
     @classmethod

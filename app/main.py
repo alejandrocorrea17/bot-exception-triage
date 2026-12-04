@@ -11,6 +11,7 @@ from app.db import get_connection, get_db
 from app.embeddings import EmbeddingError
 from app.llm import LLMClient, LLMError, OllamaClient
 from app.schemas import ExceptionIn, ExceptionOut, FeedbackIn, FeedbackOut, TriageOut
+from app.strategies import build_strategy
 
 app = FastAPI(title="Bot Exception Triage")
 
@@ -65,7 +66,7 @@ def get_context(conn: psycopg.Connection = Depends(get_db)) -> ContextProvider:
 def get_strategy(
     llm: LLMClient = Depends(get_llm), context: ContextProvider = Depends(get_context)
 ) -> triage.TriageStrategy:
-    return triage.PipelineStrategy(llm, context, settings.triage_prompt_version)
+    return build_strategy(settings.triage_strategy, llm, context, settings.triage_prompt_version)
 
 
 @app.post(
