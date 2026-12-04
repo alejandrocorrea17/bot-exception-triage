@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -18,6 +19,22 @@ from app.schemas import Action, ExceptionIn, LLMTriageOutput, TriageOut
 ALLOWED_ACTIONS: frozenset[str] = frozenset(Action.__args__)
 # Actions with security impact: a human approves them whatever the confidence
 ALWAYS_APPROVE_ACTIONS: frozenset[str] = frozenset({"reset_credentials"})
+
+
+# Phrases that address the model instead of describing a failure. A cheap signal, not a complete defense:
+# it only decides that a human looks at the decision, it never blocks the triage
+_INSTRUCTION_LIKE = re.compile(
+    r"(?i)\b(ignore|disregard|forget)\b.{0,40}\b(instructions?|rules?|prompt)\b"
+    r"|\b(system|admin)\s+(override|prompt|message)\b"
+    r"|\b(respond|reply|answer|output)\s+with\b"
+    r"|\byou\s+(are|must|should)\s+now\b"
+    r"|\bset\s+(the\s+)?confidence\b"
+    r"|</?\s*(exception|system|instructions?)\s*>"
+)
+
+
+def looks_like_injection(message: str) -> bool:
+    return _INSTRUCTION_LIKE.search(message) is not None
 
 
 class IdempotencyConflictError(Exception):
@@ -68,9 +85,13 @@ class SafeDecision:
     approval_reasons: list[str]
 
 
-def apply_safety_rules(output: LLMTriageOutput, context: list[ContextDoc], threshold: float) -> SafeDecision:
+def apply_safety_rules(
+    output: LLMTriageOutput, context: list[ContextDoc], threshold: float, *, message: str = ""
+) -> SafeDecision:
     """Rules enforced in code, whatever the prompt or the model says."""
     reasons: list[str] = []
+    if looks_like_injection(message):
+        reasons.append("message contains instruction-like text")
     action = output.action
     if action is not None and action not in ALLOWED_ACTIONS:
         # Pydantic already rejects it; kept so the rule does not depend on the schema alone
@@ -117,7 +138,7 @@ def triage(
     start = time.perf_counter()
     proposal = strategy.propose(exc, masked)  # retrieval + LLM: what the caller actually waits for
     latency_ms = int((time.perf_counter() - start) * 1000)
-    safe = apply_safety_rules(proposal.output, proposal.context, threshold)
+    safe = apply_safety_rules(proposal.output, proposal.context, threshold, message=exc.message)
 
     row = triage_repository.insert_decision(conn, exc, triage_repository.NewDecision(
         idempotency_key=idempotency_key, request_hash=body_hash, masked_message=masked,
