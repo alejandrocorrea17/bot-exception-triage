@@ -4,7 +4,7 @@ from app.schemas import ExceptionIn
 
 
 class ExceptionNotFoundError(Exception):
-    """Se lanza cuando no existe una excepción con el id pedido."""
+    """Raised when no exception exists with the requested id."""
 
     def __init__(self, exception_id: int):
         super().__init__(f"Exception {exception_id} not found")
@@ -12,7 +12,7 @@ class ExceptionNotFoundError(Exception):
 
 
 def insert_exception(conn: psycopg.Connection, data: ExceptionIn) -> dict:
-    # %(nombre)s = parámetro: psycopg envía los valores aparte, nunca se concatenan en el SQL
+    # Parameterized query: psycopg sends values separately, never concatenated into the SQL
     row = conn.execute(
         """
         INSERT INTO bot_exceptions
@@ -37,10 +37,11 @@ def get_exception(conn: psycopg.Connection, exception_id: int) -> dict:
         (exception_id,),
     ).fetchone()
     if row is None:
-        # El repositorio no sabe de HTTP: solo dice qué pasó
+        # The repository knows nothing about HTTP: it only reports what happened
         raise ExceptionNotFoundError(exception_id)
     return row
-    
+
+
 def list_exceptions(conn: psycopg.Connection, robot_name: str | None, limit: int) -> list[dict]:
     sql = """
         SELECT id, robot_name, process_name, exception_type, message, severity, occurred_at, received_at
@@ -50,7 +51,6 @@ def list_exceptions(conn: psycopg.Connection, robot_name: str | None, limit: int
     if robot_name is not None:
         sql += " WHERE robot_name = %s "
         params.append(robot_name)
-        pass
     sql += " ORDER BY received_at DESC LIMIT %s "
     params.append(limit)
     return conn.execute(sql, params).fetchall()
