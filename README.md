@@ -1,5 +1,7 @@
 # Bot Exception Triage
 
+[![tests](https://github.com/alejandrocorrea17/bot-exception-triage/actions/workflows/tests.yml/badge.svg)](https://github.com/alejandrocorrea17/bot-exception-triage/actions/workflows/tests.yml)
+
 API that receives exceptions thrown by RPA robots, stores them and classifies them into actionable categories (selector, timeout, credentials, business data, system down).
 
 ## Why
