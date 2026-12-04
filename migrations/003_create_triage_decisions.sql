@@ -9,11 +9,13 @@ CREATE TABLE IF NOT EXISTS triage_decisions (
     -- Message after masking emails, account-like ids and user paths: this is what the LLM received
     masked_message          TEXT NOT NULL,
     retrieved_context       JSONB NOT NULL DEFAULT '[]'::jsonb,
+    -- Tool calls made by agent strategies (empty for the fixed pipeline)
+    agent_steps             JSONB NOT NULL DEFAULT '[]'::jsonb,
     strategy                TEXT NOT NULL,
     prompt_version          TEXT NOT NULL,
     model                   TEXT NOT NULL,
     raw_response            TEXT NOT NULL,
-    -- Validated decision after the safety rules in code
+    -- Validated decision after the safety rules in code, with the approval reasons
     decision                JSONB NOT NULL,
     category                TEXT NOT NULL,
     action                  TEXT,
