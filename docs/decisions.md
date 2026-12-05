@@ -122,3 +122,20 @@ Each entry: decision, alternatives considered, reason, and cost.
   - False positives on long business numbers: in the evaluation set, a PO number (EVAL-022) and an SAP document number (EVAL-048) are masked.
   - Names inside free text are not detected.
   - Shorter account numbers (7 digits or fewer) pass through.
+
+## D15. The endpoint uses the RAG pipeline, not the agent
+
+- **Decision:** `TRIAGE_STRATEGY=pipeline` with prompt `v2` stays the default for `POST /triage`. The hand-written agent (`app/agent.py`) and the LangGraph agent (`app/agent_langgraph.py`) stay in the repo as selectable strategies.
+- **Measured** (`uv run python -m scripts.eval_triage --include-unreviewed`, 50 draft cases, `llama3.2:3b` on CPU, PRELIMINARY until the cases are reviewed):
+  - pipeline-v2: category 72%, action 70%, 12 auto-and-wrong decisions, mean latency 42.0 s (p95 53.9 s).
+  - agent-v2: category 66%, action 64%, 17 auto-and-wrong, mean 78.8 s (p95 92.5 s).
+  - langgraph-v2: identical decisions to agent-v2 on 50 of 50 cases, mean 78.1 s (p95 90.8 s).
+  - The agents used all 3 tool rounds in 36 of 50 cases, so the model rarely decides it has enough context.
+- **Alternatives:** the hand-written agent; the LangGraph agent.
+- **Reason:** with a 3B model, letting the model choose its own searches gives worse context than one fixed retrieval of 3 runbooks and 5 past cases, and it costs almost twice the latency. Prompt v2 beat v1 (72% against 64% category accuracy), mostly on credentials and system_down.
+- **Hand-written loop against LangGraph:**
+  - The hand-written loop gains: no dependency, every step is visible in about 100 lines, and it is easy to test with a fake clock.
+  - LangGraph gains: explicit nodes and edges, a built-in recursion limit, and a path to checkpoints, human-in-the-loop interrupts and streaming if the agent grows.
+  - LangGraph costs: 4 extra native packages (no Smart App Control block), a state type to maintain, and stack traces that go through the framework.
+  - Same results and same latency, so the choice depends on how much the agent will grow, not on quality.
+- **Cost:** the pipeline cannot follow up when the first retrieval misses. Re-measure the agents with a larger model before discarding them.
