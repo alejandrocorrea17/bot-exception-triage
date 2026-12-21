@@ -13,11 +13,14 @@ The approach is to build a simple keyword-based classifier first and use it as a
 ## Architecture
 
 ```
-UiPath robot ──POST /exceptions──> FastAPI ──> PostgreSQL (pgvector)
-                                      │
+UiPath robot ──POST /exceptions──> FastAPI ──> PostgreSQL + pgvector
+                                      │           ├── bot_exceptions
+                                      │           └── documents: runbook chunks and past exceptions, with embeddings
                                       ├── rules.py   keyword baseline
-                                      └── Ollama     local LLM (llama3.2:3b)
+                                      └── Ollama     llama3.2:3b (LLM), nomic-embed-text (embeddings)
 ```
+
+All data is synthetic: 200 historical exceptions, 16 runbooks and 50 evaluation cases.
 
 ## Status
 
@@ -26,10 +29,10 @@ UiPath robot ──POST /exceptions──> FastAPI ──> PostgreSQL (pgvector)
 | REST API to create, read and list exceptions | Done |
 | PostgreSQL persistence with DB-level validation | Done |
 | Rule-based classifier with parametrized tests | Done |
-| Ollama connectivity check | Done |
-| LLM classification | In progress |
-| Accuracy comparison: rules vs LLM | Planned |
-| Similar-exception search with pgvector | Planned |
+| Ingestion and similarity search over runbooks and past exceptions (pgvector) | Done |
+| Retrieval evaluation: recall@k and MRR for two chunk sizes | Done, results preliminary until the labels are reviewed |
+| CI with GitHub Actions | Done |
+| LLM triage, tool-calling agents and rules vs LLM evaluation | In review ([PR #4](https://github.com/alejandrocorrea17/bot-exception-triage/pull/4)) |
 
 ## API
 
@@ -79,6 +82,14 @@ ollama pull llama3.2:3b
 uv run python -m scripts.ollama_ping
 ```
 
+Load the runbooks and past exceptions, then evaluate retrieval:
+
+```bash
+ollama pull nomic-embed-text
+uv run python -m scripts.ingest
+uv run python -m scripts.eval_retrieval --include-unreviewed
+```
+
 ## Design decisions
 
 - Rule-based baseline first, so the LLM has to prove it adds value with numbers
@@ -86,6 +97,8 @@ uv run python -m scripts.ollama_ping
 - Domain errors in the repository layer, translated to HTTP codes only in the API layer
 - Severity is validated by Pydantic and again by a CHECK constraint in the database
 - Parameterized SQL only, no string concatenation
+
+Full list with alternatives and trade-offs in [docs/decisions.md](docs/decisions.md).
 
 ## Stack
 
